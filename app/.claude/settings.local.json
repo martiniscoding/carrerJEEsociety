@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//opt/homebrew/**)",
+      "Read(//usr/local/**)",
+      "Bash(mdfind \"kMDItemFSName == 'node'\")"
+    ]
+  }
+}

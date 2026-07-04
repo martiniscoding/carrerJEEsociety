@@ -1,0 +1,6 @@
+app/node_modules
+app/.env
+
+worker/node_modules
+worker/.env
+

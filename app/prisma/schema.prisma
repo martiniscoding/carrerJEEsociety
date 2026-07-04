@@ -1,0 +1,148 @@
+// JEEsociety Careers & Recruitment Portal — Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Recruitment
+// ─────────────────────────────────────────────────────────────────────────
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWED
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  INTERNSHIP
+  FLEXIBLE_CONTRACT
+}
+
+// Job roles are fully admin-managed (create/edit/deactivate/delete from the
+// admin panel) and drive both the public careers page and the apply form's
+// role dropdown in real time — there is no hardcoded role list.
+model JobRole {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  department     String
+  employmentType EmploymentType
+  description    String         @db.Text
+  icon           String         @default("Briefcase")
+  active         Boolean        @default(true)
+  order          Int            @default(0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([active])
+  @@index([order])
+}
+
+model Application {
+  id    String @id @default(cuid())
+
+  // Personal information
+  name        String
+  email       String
+  phone       String
+  age         Int?
+  college     String?
+
+  // Role selection — stores the JobRole.slug at time of application. Not a
+  // hard foreign key: deleting a JobRole is blocked while applications still
+  // reference its slug (see job-role delete route), so this stays resolvable,
+  // but we avoid a DB-level FK so historical applications survive role edits.
+  role String
+
+  // About
+  about String? @db.Text
+
+  // Files
+  resumeUrl  String?
+  iitCardUrl String?
+
+  // Admin
+  status ApplicationStatus @default(PENDING)
+  notes  String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+  @@index([email])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Better Auth (admin authentication only)
+// ─────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
