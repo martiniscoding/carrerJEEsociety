@@ -25,6 +25,21 @@ export const applicationSchema = z
     resumeUrl: z.string().url().optional().or(z.literal("")),
     iitCardUrl: z.string().url().optional().or(z.literal("")),
 
+    // Mentor-specific fields
+    mentorCity:         z.string().trim().min(1).max(100).optional().or(z.literal("")),
+    mentorDob:          z.string().optional().or(z.literal("")),
+    mentorYear:         z.string().optional().or(z.literal("")),
+    mentorBranch:       z.string().trim().min(1).max(100).optional().or(z.literal("")),
+    mentorJeeRank:      z.union([z.coerce.number().int().min(1), z.literal("")]).optional(),
+    mentorJeeRankText:  z.string().trim().max(40).optional().or(z.literal("")),
+    mentorCgpa:         z.string().trim().max(10).optional().or(z.literal("")),
+    mentorPriorExp:     z.string().optional().or(z.literal("")),
+    mentorExpDetails:   z.string().trim().max(1000).optional().or(z.literal("")),
+    mentorHoursPerWeek: z.string().optional().or(z.literal("")),
+    mentorTimeSlots:    z.string().optional().or(z.literal("")),
+    mentorMotivation:   z.string().trim().max(2000).optional().or(z.literal("")),
+    mentorScenario:     z.string().trim().max(2000).optional().or(z.literal("")),
+
     // Consent
     consent: z.boolean().refine((val) => val === true, {
       message: "You must certify that your information is correct",
@@ -32,11 +47,20 @@ export const applicationSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.role === "mentor" && !data.iitCardUrl) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["iitCardUrl"],
-        message: "IIT College ID Card is mandatory for Mentor applications",
-      });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["iitCardUrl"], message: "IIT College ID Card is mandatory for Mentor applications" });
+    }
+    if (data.role === "mentor") {
+      if (!data.mentorCity)         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorCity"],         message: "Required for mentor applications" });
+      if (!data.mentorDob)          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorDob"],          message: "Required for mentor applications" });
+      if (!data.mentorYear)         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorYear"],         message: "Select your current year" });
+      if (!data.mentorBranch)       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorBranch"],       message: "Required for mentor applications" });
+      if (!data.mentorJeeRank)      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorJeeRank"],      message: "Required for mentor applications" });
+      if (!data.mentorCgpa)         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorCgpa"],         message: "Required for mentor applications" });
+      if (!data.mentorPriorExp)     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorPriorExp"],     message: "Please select one" });
+      if (!data.mentorHoursPerWeek) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorHoursPerWeek"], message: "Please select one" });
+      if (!data.mentorTimeSlots)    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorTimeSlots"],    message: "Select at least one time slot" });
+      if (!data.mentorMotivation || data.mentorMotivation.length < 40) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorMotivation"], message: "Please write at least 40 characters" });
+      if (!data.mentorScenario || data.mentorScenario.length < 40)     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mentorScenario"],   message: "Please write at least 40 characters" });
     }
   });
 

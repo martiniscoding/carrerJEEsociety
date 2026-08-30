@@ -2,7 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { applicationSchema, applicationServerSchema } from "@/lib/validations/application";
-import { getEmailQueue } from "@/lib/queue";
+import { getResend } from "@/lib/resend";
+import { applicationReceivedHtml } from "@/lib/emails/templates";
 
 export interface SubmitApplicationResult {
   success: boolean;
@@ -25,8 +26,6 @@ export async function submitApplication(raw: unknown): Promise<SubmitApplication
 
   const data = applicationServerSchema.parse(raw);
 
-  // Roles are admin-managed, not a compile-time enum, so re-validate the
-  // submitted slug actually exists and is still accepting applications.
   const jobRole = await prisma.jobRole.findUnique({ where: { slug: data.role } });
   if (!jobRole || !jobRole.active) {
     return {
@@ -56,15 +55,31 @@ export async function submitApplication(raw: unknown): Promise<SubmitApplication
         about: data.about || null,
         resumeUrl: data.resumeUrl || null,
         iitCardUrl: data.iitCardUrl || null,
+        mentorCity:         data.mentorCity         || null,
+        mentorDob:          data.mentorDob          || null,
+        mentorYear:         data.mentorYear         || null,
+        mentorBranch:       data.mentorBranch       || null,
+        mentorJeeRank:      data.mentorJeeRank ? Number(data.mentorJeeRank) : null,
+        mentorJeeRankText:  data.mentorJeeRankText  || null,
+        mentorCgpa:         data.mentorCgpa         || null,
+        mentorPriorExp:     data.mentorPriorExp     || null,
+        mentorExpDetails:   data.mentorExpDetails   || null,
+        mentorHoursPerWeek: data.mentorHoursPerWeek || null,
+        mentorTimeSlots:    data.mentorTimeSlots    || null,
+        mentorMotivation:   data.mentorMotivation   || null,
+        mentorScenario:     data.mentorScenario     || null,
       },
     });
 
     try {
-      console.log(`[queue] adding application job for ${data.name} (${data.email}) - role: ${jobRole.title}`);
-      await getEmailQueue().add("application", { name: data.name, jobTitle: jobRole.title, email: data.email });
-      console.log(`[queue] application job added successfully for ${data.name}`);
+      await getResend().emails.send({
+        from: "JEE Society <noreply@jeesociety.in>",
+        to: data.email,
+        subject: `We received your application for ${jobRole.title} — JEEsociety`,
+        html: applicationReceivedHtml({ name: data.name, jobTitle: jobRole.title, email: data.email }),
+      });
     } catch (err) {
-      console.error("[queue] application enqueue failed:", err);
+      console.error("[email] application email failed:", err);
     }
 
     return { success: true, applicationId: application.id };

@@ -14,6 +14,7 @@ import { PersonalInfoSection } from "@/components/apply/form-sections/personal-i
 import { RoleSelectionSection } from "@/components/apply/form-sections/role-selection";
 import { ResumeUploadSection } from "@/components/apply/form-sections/resume-upload";
 import { MentorVerificationSection } from "@/components/apply/form-sections/mentor-verification";
+import { MentorApplicationSection } from "@/components/apply/form-sections/mentor-application";
 import { AboutSection } from "@/components/apply/form-sections/about";
 import { ConsentSection } from "@/components/apply/form-sections/consent";
 import { SuccessAnimation } from "@/components/apply/success-animation";
@@ -115,13 +116,28 @@ export function ApplicationForm({ roles, defaultRole }: { roles: JobRole[]; defa
 
         <AnimatePresence>
           {isMentorRole && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-            >
-              <MentorVerificationSection />
-            </motion.div>
+            <>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
+                <Card className="p-7 sm:p-8">
+                  <div className="mb-6">
+                    <h2 className="font-display text-xl font-semibold text-foreground">Mentor Details</h2>
+                    <p className="mt-1 text-sm text-muted">Additional information required for mentor applications.</p>
+                  </div>
+                  <MentorApplicationSection />
+                </Card>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
+                <MentorVerificationSection />
+              </motion.div>
+            </>
           )}
         </AnimatePresence>
 

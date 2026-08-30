@@ -71,6 +71,21 @@ model Application {
   resumeUrl  String?
   iitCardUrl String?
 
+  // Mentor-specific fields (only populated when role = "mentor")
+  mentorCity         String?
+  mentorDob          String?
+  mentorYear         String?
+  mentorBranch       String?
+  mentorJeeRank      Int?
+  mentorJeeRankText  String?
+  mentorCgpa         String?
+  mentorPriorExp     String?
+  mentorExpDetails   String?  @db.Text
+  mentorHoursPerWeek String?
+  mentorTimeSlots    String?
+  mentorMotivation   String?  @db.Text
+  mentorScenario     String?  @db.Text
+
   // Admin
   status ApplicationStatus @default(PENDING)
   notes  String? @db.Text

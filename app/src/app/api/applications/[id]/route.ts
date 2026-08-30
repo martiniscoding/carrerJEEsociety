@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/admin-auth";
 import { getJobRoleBySlug } from "@/lib/job-roles";
-import { getEmailQueue } from "@/lib/queue";
+import { getResend } from "@/lib/resend";
+import { applicationAcceptedHtml, applicationRejectedHtml } from "@/lib/emails/templates";
 
 const patchSchema = z.object({
   status: z.enum(["PENDING", "REVIEWED", "SHORTLISTED", "REJECTED", "HIRED"]).optional(),
@@ -49,19 +50,22 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     });
     const jobRole = await getJobRoleBySlug(application.role);
 
-    // Enqueue email when HR makes a final decision.
     const newStatus = parsed.data.status;
     if (newStatus === "HIRED" || newStatus === "REJECTED") {
-      const jobName = newStatus === "HIRED" ? "accepted" : "rejected";
-      console.log(`[queue] adding ${jobName} job for ${application.name} (${application.email}) - role: ${jobRole?.title ?? application.role}`);
-      void getEmailQueue()
-        .add(jobName, {
-          name: application.name,
-          jobTitle: jobRole?.title ?? application.role,
-          email: application.email,
-        })
-        .then(() => console.log(`[queue] ${jobName} job added successfully for ${application.name}`))
-        .catch((err) => console.error(`[queue] ${jobName} enqueue failed:`, err));
+      const emailData = {
+        name: application.name,
+        jobTitle: jobRole?.title ?? application.role,
+        email: application.email,
+      };
+      const isHired = newStatus === "HIRED";
+      getResend().emails.send({
+        from: "JEE Society <noreply@jeesociety.in>",
+        to: application.email,
+        subject: isHired
+          ? `Congratulations! You've been selected for ${emailData.jobTitle} — JEEsociety`
+          : `An update on your ${emailData.jobTitle} application — JEEsociety`,
+        html: isHired ? applicationAcceptedHtml(emailData) : applicationRejectedHtml(emailData),
+      }).catch((err: unknown) => console.error("[email] status email failed:", err));
     }
 
     return NextResponse.json({ application: { ...application, jobRole } });
